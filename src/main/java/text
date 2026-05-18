@@ -1,0 +1,176 @@
+Phần 1 – Thiết kế API Spec
+HTTP Method	Endpoint URL	Mô tả	Request Body / Param	Response
+GET	/api/v1/trips	Lấy danh sách tất cả chuyến xe	Không có	Danh sách chuyến xe
+GET	/api/v1/trips/{tripId}	Lấy chi tiết chuyến xe theo ID	tripId (@PathVariable)	Thông tin 1 chuyến xe
+GET	/api/v1/trips/search?from=HaNoi&to=TPHCM	Tìm chuyến xe theo tuyến đường	from, to (@RequestParam)	Danh sách chuyến phù hợp
+POST	/api/v1/trips/{tripId}/tickets	Đặt vé mới cho chuyến xe	tripId + @RequestBody thông tin hành khách	Vé đã tạo
+DELETE	/api/v1/tickets/{ticketId}	Hủy vé đã đặt	ticketId (@PathVariable)	Thông báo hủy vé
+PUT	/api/v1/tickets/{ticketId}	Cập nhật thông tin hành khách	ticketId + @RequestBody	Vé sau cập nhật
+Ví dụ chi tiết từng API
+1. Lấy tất cả chuyến xe
+Request
+GET /api/v1/trips
+Response
+[
+  {
+    "tripId": "T001",
+    "from": "Ha Noi",
+    "to": "TP HCM",
+    "departureTime": "2026-05-20 08:00",
+    "price": 850000
+  }
+]
+2. Lấy chi tiết chuyến xe
+Request
+GET /api/v1/trips/T001
+Response
+{
+  "tripId": "T001",
+  "from": "Ha Noi",
+  "to": "TP HCM",
+  "departureTime": "2026-05-20 08:00",
+  "price": 850000
+}
+3. Tìm chuyến theo tuyến đường
+Request
+GET /api/v1/trips/search?from=HaNoi&to=TPHCM
+Response
+[
+  {
+    "tripId": "T001",
+    "from": "Ha Noi",
+    "to": "TP HCM"
+  }
+]
+4. Đặt vé mới
+Request
+POST /api/v1/trips/T001/tickets
+Content-Type: application/json
+
+Body:
+
+{
+  "passengerName": "Nguyen Van A",
+  "phone": "0123456789",
+  "seatNumber": "A01"
+}
+Response
+{
+  "ticketId": "TK001",
+  "tripId": "T001",
+  "passengerName": "Nguyen Van A",
+  "phone": "0123456789",
+  "seatNumber": "A01",
+  "status": "BOOKED"
+}
+5. Hủy vé
+Request
+DELETE /api/v1/tickets/TK001
+Response
+{
+  "message": "Ticket cancelled successfully"
+}
+6. Cập nhật thông tin hành khách
+Request
+PUT /api/v1/tickets/TK001
+Content-Type: application/json
+
+Body:
+
+{
+  "passengerName": "Tran Van B",
+  "phone": "0988888888"
+}
+Response
+{
+  "ticketId": "TK001",
+  "passengerName": "Tran Van B",
+  "phone": "0988888888"
+}
+Phần 2 – Giải thích quyết định thiết kế
+1. GET /api/v1/trips
+
+Dùng GET vì:
+
+chỉ lấy dữ liệu
+không thay đổi server
+đúng RESTful cho thao tác đọc dữ liệu
+2. GET /api/v1/trips/{tripId}
+
+Dùng:
+
+@PathVariable
+
+vì:
+
+tripId là định danh duy nhất của resource
+URL rõ nghĩa RESTful
+
+Ví dụ:
+
+/trips/T001
+3. GET /api/v1/trips/search
+
+Dùng:
+
+@RequestParam
+
+vì:
+
+from và to là điều kiện lọc
+không phải ID resource
+
+Ví dụ:
+
+/trips/search?from=HaNoi&to=TPHCM
+4. POST /api/v1/trips/{tripId}/tickets
+
+Dùng POST vì:
+
+tạo mới vé
+server tự sinh ticketId
+mỗi request tạo ra tài nguyên mới
+
+Đây là endpoint mình từng cân nhắc giữa:
+
+POST
+
+và
+
+PUT
+
+Cuối cùng chọn POST vì:
+
+client không biết trước ticketId
+tài nguyên mới được tạo trên server
+5. DELETE /api/v1/tickets/{ticketId}
+
+Dùng DELETE vì:
+
+thao tác xóa tài nguyên
+đúng semantic HTTP
+
+Sau khi xóa nên trả:
+
+{
+  "message": "Ticket cancelled successfully"
+}
+
+để client dễ xử lý.
+
+6. PUT /api/v1/tickets/{ticketId}
+
+Dùng PUT vì:
+
+cập nhật thông tin vé hiện có
+thao tác update resource
+idempotent
+
+Gọi nhiều lần cùng dữ liệu → kết quả không đổi.
+
+Tổng kết RESTful Design
+Chức năng	Method
+Lấy dữ liệu	GET
+Tạo mới	POST
+Cập nhật	PUT
+Xóa	DELETE
